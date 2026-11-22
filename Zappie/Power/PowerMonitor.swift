@@ -263,12 +263,12 @@ final class PowerMonitor {
 
 /// Cross-checks the driver's `AvgTimeToEmpty` against the battery drain measured live.
 ///
-/// The driver value is an average that trails a change of power source: right after an unplug
-/// from the charge-limit hold it still reflects the ~20 mA drift and read 15,019 min (250 h)
-/// while the battery delivered 26.3 W (2026-11-22). Such a value is withheld ("계산 중").
+/// After an unplug the driver keeps publishing its pre-unplug values until its next refresh
+/// (up to ~60 s): it read 15,019 min (250 h), computed from the charge-limit drift, while the
+/// battery delivered 26.3 W (2026-11-22). Such a value is withheld ("계산 중"); the first refresh
+/// after the unplug already matched the measured estimate (147 vs 147 min).
 struct TimeToEmptyCheck {
-    /// Drain is averaged over this long, like the driver's own average. The driver's exact
-    /// window is unverified.
+    /// Drain is averaged over this long to smooth out load spikes.
     static let window: TimeInterval = 60
     /// How many times apart the driver and measured estimates may be before the driver's is
     /// withheld. Steady use agrees within 10% (`ioreg-replugged.txt`); the lag is ~100×.
