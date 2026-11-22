@@ -53,6 +53,7 @@ enum PowerReader {
             percent: int(battery["CurrentCapacity"]),
             cycleCount: int(battery["CycleCount"]),
             designCapacitymAh: int(batteryData?["DesignCapacity"]),
+            remainingCapacitymAh: int(batteryData?["RemainingCapacity"]),
             maxCapacityPercent: int(battery["MaxCapacity"]),
             timeToFullMin: minutes(battery["AvgTimeToFull"]),
             timeToEmptyMin: minutes(battery["AvgTimeToEmpty"]),

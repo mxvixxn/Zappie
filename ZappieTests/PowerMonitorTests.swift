@@ -134,6 +134,22 @@ struct PowerMonitorTests {
         #expect(rig.liveDisabled == 0)
     }
 
+    /// 2026-11-22: right after unplugging from the 80% hold the driver still averaged the ~20 mA
+    /// drift and published 15,019 min (250 h) while the battery delivered 26.3 W.
+    @Test func withholdsLaggingTimeToEmpty() {
+        let rig = Rig()
+        rig.step(0, PowerSnapshot(isExternalConnected: false, batteryW: -26.3, batteryVoltageV: 12.3,
+                                  remainingCapacitymAh: 4626, timeToEmptyMin: 15019))
+        #expect(rig.monitor.snapshot?.timeToEmptyMin == nil)
+    }
+
+    @Test func keepsAgreeingTimeToEmpty() {
+        let rig = Rig()
+        rig.step(0, PowerSnapshot(isExternalConnected: false, batteryW: -26.3, batteryVoltageV: 12.3,
+                                  remainingCapacitymAh: 4626, timeToEmptyMin: 138))
+        #expect(rig.monitor.snapshot?.timeToEmptyMin == 138)
+    }
+
     @Test func holdToChargingWaitsForHysteresis() {
         let rig = Rig()
         rig.step(0, PowerSnapshot(isExternalConnected: true, batteryW: 0))
@@ -141,5 +157,66 @@ struct PowerMonitorTests {
         #expect(rig.monitor.state == .hold)
         rig.step(2, PowerSnapshot(isExternalConnected: true, batteryW: 20))
         #expect(rig.monitor.state == .charging)
+    }
+}
+
+private let t0 = Date(timeIntervalSince1970: 1_795_329_000)
+
+/// 80% left (4,626 mAh at 12.3 V), as on 2026-11-22. At 26.3 W that lasts about 130 min.
+private func reading(connected: Bool = false, batteryW: Double, minutes: Int?,
+                     remaining: Int? = 4626) -> PowerSnapshot {
+    PowerSnapshot(isExternalConnected: connected, batteryW: batteryW, batteryVoltageV: 12.3,
+                  remainingCapacitymAh: remaining, timeToEmptyMin: minutes)
+}
+
+struct TimeToEmptyCheckTests {
+    /// Just after an unplug the driver still averages the hold drift: 250 h at 26.3 W.
+    @Test func laggingDriverEstimateIsWithheld() {
+        var check = TimeToEmptyCheck()
+        let s = reading(batteryW: -26.3, minutes: 15019)
+        check.record(s, at: t0)
+        #expect(check.checked(s) == nil)
+    }
+
+    /// `ioreg-replugged.txt`: 4,698 mAh, 12.298 V, −16.86 W, driver 225 min (measured ≈ 206).
+    @Test func agreeingDriverEstimateIsKept() {
+        var check = TimeToEmptyCheck()
+        let s = PowerSnapshot(isExternalConnected: false, batteryW: -16.86, batteryVoltageV: 12.298,
+                              remainingCapacitymAh: 4698, timeToEmptyMin: 225)
+        check.record(s, at: t0)
+        #expect(check.checked(s) == 225)
+    }
+
+    @Test func withheldUntilADrainIsMeasured() {
+        let check = TimeToEmptyCheck()
+        #expect(check.checked(reading(batteryW: -26.3, minutes: 130)) == nil)
+    }
+
+    @Test func keptWhenCapacityIsUnknown() {
+        var check = TimeToEmptyCheck()
+        let s = reading(batteryW: -26.3, minutes: 15019, remaining: nil)
+        check.record(s, at: t0)
+        #expect(check.checked(s) == 15019)
+    }
+
+    /// Drift recorded while plugged in must not dilute the drain measured after the unplug.
+    @Test func unplugStartsAFreshMeasurement() {
+        var check = TimeToEmptyCheck()
+        for i in 0..<10 {
+            check.record(reading(connected: true, batteryW: -0.3, minutes: 14605), at: t0 + Double(i))
+        }
+        let s = reading(batteryW: -26.3, minutes: 130)
+        check.record(s, at: t0 + 10)
+        #expect(check.checked(s) == 130)
+    }
+
+    @Test func oldDrainLeavesTheWindow() {
+        var check = TimeToEmptyCheck()
+        for i in 0..<10 {
+            check.record(reading(batteryW: -1, minutes: 130), at: t0 + Double(i))
+        }
+        let s = reading(batteryW: -26.3, minutes: 130)
+        check.record(s, at: t0 + 80)
+        #expect(check.checked(s) == 130)
     }
 }

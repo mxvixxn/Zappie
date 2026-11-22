@@ -27,6 +27,7 @@ enum Fixtures {
             "BatteryData": [
                 "DesignCapacity": 6249,
                 "FullChargeCapacity": 6004,
+                "RemainingCapacity": 4736,
             ] as [String: Any],
             "PowerOutDetails": [
                 ["PortIndex": 1, "Watts": 4448, "AdapterVoltage": 5201, "Current": 855, "PDPowermW": 15000],

@@ -36,6 +36,13 @@ struct RenderSnapshots {
                               temperatureC: 41.2, percent: 54, timeToFullMin: 38)),
         ("assisted", PowerSnapshot(isExternalConnected: true, adapterInW: 30, systemLoadW: 38, batteryW: -8,
                                    percent: 55, timeToEmptyMin: 400)),
+        // 2026-11-22 screenshots: drift at the 80% limit, and the driver's lag right after unplugging.
+        ("limit-drift", PowerSnapshot(isExternalConnected: true, adapterInW: 33.1, systemLoadW: 33.4, batteryW: -0.3,
+                                      percent: 80, timeToEmptyMin: 14605,
+                                      notChargingReason: ChargeReason.chargeLimit)),
+        ("unplug-lag", PowerSnapshot(isExternalConnected: false, adapterInW: 0, systemLoadW: 25.0, batteryW: -26.3,
+                                     batteryVoltageV: 12.3, percent: 80, remainingCapacitymAh: 4626,
+                                     timeToEmptyMin: 15019)),
     ]
 
     @Test(.enabled(if: outputDir != nil)) func renderDropdowns() throws {

@@ -33,9 +33,9 @@ enum DetailRows {
     }
 
     static func battery(_ s: PowerSnapshot, state: PowerState) -> [DetailRow] {
-        let time: DetailRow = state == .charging
-            ? DetailRow(label: "충전 완료까지", value: Format.duration(minutes: s.timeToFullMin))
-            : DetailRow(label: "남은 사용 시간", value: Format.duration(minutes: s.timeToEmptyMin))
+        // Same row as the dropdown: while held, the reason instead of a time-to-empty.
+        let presentation = PowerPresentation(snapshot: s, state: state)
+        let time = DetailRow(label: presentation.detailLabel, value: presentation.detailValue)
         return [
             DetailRow(label: "잔량", value: s.percent.map { "\($0)%" } ?? "—"),
             DetailRow(label: "설계 용량", value: Format.milliampHours(s.designCapacitymAh)),

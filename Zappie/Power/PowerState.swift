@@ -15,6 +15,10 @@ enum PowerState: Sendable, Equatable {
     /// (Was 0.5 W, which hid a real 0.3 W assist as "배터리 대기".)
     static let idleThresholdW = 0.1
 
+    /// Held at the charge limit, macOS lets the battery drift −0.3…−0.5 W (−20…−40 mA) while the
+    /// adapter has headroom (33 of 68 W, 2026-11-22). Drift smaller than this still counts as `.hold`.
+    static let chargeLimitDriftW = 1.0
+
     /// - Parameter connectionChangedAt: When `isExternalConnected` last flipped. Telemetry older
     ///   than that still describes the previous power source, so its watts are ignored.
     static func classify(_ snapshot: PowerSnapshot, connectionChangedAt: Date? = nil) -> PowerState {
@@ -26,7 +30,10 @@ enum PowerState: Sendable, Equatable {
         guard let w = snapshot.batteryW else { return .hold }
 
         if w > idleThresholdW { return .charging }
-        if w < -idleThresholdW { return .assisted }
+        if w < -idleThresholdW {
+            let drifting = snapshot.notChargingReason == ChargeReason.chargeLimit && w > -chargeLimitDriftW
+            return drifting ? .hold : .assisted
+        }
         return .hold
     }
 }

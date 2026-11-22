@@ -36,6 +36,14 @@ struct DetailPresentationTests {
         #expect(last?.label == "남은 사용 시간")
         #expect(last?.value == "약 4시간 50분")
     }
+
+    /// While held, the driver's time-to-empty comes from the battery's slight drift (243 h).
+    @Test func batteryRowsShowHoldReasonInsteadOfTime() {
+        let s = PowerSnapshot(isExternalConnected: true, batteryW: -0.3, percent: 80, timeToEmptyMin: 14605,
+                              notChargingReason: ChargeReason.chargeLimit)
+        let last = DetailRows.battery(s, state: .hold).last
+        #expect(last == DetailRow(label: "상태", value: "80% 한도에서 유지 중"))
+    }
 }
 
 struct HistorySummaryTests {

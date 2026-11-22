@@ -14,6 +14,8 @@ struct PowerSnapshot: Sendable, Equatable {
     var percent: Int? = nil
     var cycleCount: Int? = nil
     var designCapacitymAh: Int? = nil
+    /// `BatteryData.RemainingCapacity`: charge left right now.
+    var remainingCapacitymAh: Int? = nil
     /// macOS "성능 최대치" (Settings → Battery). Apple smooths this; the raw
     /// FullChargeCapacity / DesignCapacity ratio wanders a point or two day to day.
     var maxCapacityPercent: Int? = nil

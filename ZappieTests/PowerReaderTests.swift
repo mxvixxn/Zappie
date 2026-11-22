@@ -57,6 +57,11 @@ struct PowerReaderTests {
         #expect(s.batteryVoltageV == 12.416)
     }
 
+    @Test func readsRemainingCapacity() throws {
+        let s = try #require(PowerReader.parse(battery: Fixtures.pluggedHold, pack: nil))
+        #expect(s.remainingCapacitymAh == 4736)
+    }
+
     @Test func treats65535AsNoEstimate() throws {
         let plugged = try #require(PowerReader.parse(battery: Fixtures.pluggedHold, pack: nil))
         #expect(plugged.timeToFullMin == nil)

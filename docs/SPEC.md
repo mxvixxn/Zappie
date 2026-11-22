@@ -52,7 +52,8 @@ Deprecated 주의: `kIOMasterPortDefault`는 macOS 12부터 deprecated → `kIOM
 | 전원 연결 | `ExternalConnected` | Bool | ✅ 확인 |
 | 어댑터 정보 | `AdapterDetails` (`Watts`, `AdapterVoltage`, `Current`, `Manufacturer`, `Name`, `Description`) | W / mV / mA | ✅ 70W 어댑터인데 `Watts`=68. 프로토콜은 `Description`("pd charger") |
 | 배터리 % | `CurrentCapacity` | % | ✅ 확인. raw mAh는 `BatteryData.RemainingCapacity` (Pack에는 `AppleRawCurrentCapacity`) |
-| 남은 시간 | `AvgTimeToFull` / `AvgTimeToEmpty` | 분 | 65535 = 계산 중/없음 처리 |
+| 남은 용량 | `BatteryData.RemainingCapacity` | mAh | ✅ 2026-11-22: 80%일 때 4,626~4,736 |
+| 남은 시간 | `AvgTimeToFull` / `AvgTimeToEmpty` | 분 | 65535 = 계산 중/없음 처리. ⚠️ `AvgTimeToEmpty`는 남은 용량 ÷ 평균 전류라 늦게 따라온다 (아래) |
 | 충전 중 여부 | `IsCharging`, `ChargerData.NotChargingReason` | Bool / 비트마스크 | 한도 유지 중 `NotChargingReason`=16777216 (0이 아님) |
 
 **실시간 와트: SMC** (2026-10-03, 읽기 전용 · 비공개 인터페이스)
@@ -116,6 +117,12 @@ Deprecated 주의: `kIOMasterPortDefault`는 macOS 12부터 deprecated → `kIOM
 - 정격 대비 사용률 = 입력 W / `AdapterDetails.Watts`.
 - 성능 최대치는 `MaxCapacity`를 그대로 쓴다. FullChargeCapacity / 설계 용량(96~97%)으로 계산하면 macOS(100%)와 달라 사용자가 헷갈린다 (2026-10-11 결정).
 
+**`AvgTimeToEmpty`가 틀리는 두 경우** (2026-11-22 확인)
+- 한도 유지 중 드리프트: 80% 한도(`NotChargingReason` = 충전 한도)에서 배터리가 −20~−40 mA(−0.3~−0.5 W)씩 조금 빠진다. 어댑터는 68 W 중 33 W만 쓰는데도 그렇다. 드라이버는 이 전류로 계산해 14,605분(243시간 25분)을 낸다.
+- 분리 직후 지연: 평균이 아직 위 드리프트에 머물러, 배터리가 26.3 W를 내는데도 15,019분(250시간 19분)이 나왔다 (실제는 약 130분). 반대로 다시 꽂은 뒤에도 방전 때 값 138분이 한동안 남았다.
+- 정상 방전에선 맞는다: `ioreg-replugged.txt` 4,698 mAh × 12.298 V ÷ 16.86 W ≈ 206분, 드라이버 225분.
+- 처리: 연결 중 드리프트는 `.hold`로 보고 시간 대신 유지 이유를 보인다 (§2). 그 밖에는 `TimeToEmptyCheck`가 남은 mAh × 전압 ÷ 최근 60초 평균 방전 W로 직접 계산해, 드라이버 값이 3배 넘게 다르면 "계산 중"으로 둔다. 측정은 연결 상태가 바뀔 때 새로 시작한다. 드라이버 평균의 정확한 길이와 분리 후 정상화까지 걸리는 시간은 아직 재지 않았다.
+
 **충전 한도(80%)**: 공개 API로 macOS 충전 한도 설정값을 읽는 방법은 확인하지 못했다. v1에서는 표시하지 않거나 "—"로 둔다.
 
 ---
@@ -126,9 +133,11 @@ Deprecated 주의: `kIOMasterPortDefault`는 macOS 12부터 deprecated → `kIOM
 연결 안 됨 (ExternalConnected == false)            → .battery
 연결됨 && batteryW > +0.1                           → .charging
 연결됨 && |batteryW| <= 0.1                         → .hold   (바이패스: 배터리 관여 없이 어댑터가 시스템에 직접 공급)
+연결됨 && 충전 한도 && −1.0 < batteryW < −0.1       → .hold   (한도 유지 중 드리프트, 2026-11-22)
 연결됨 && batteryW < −0.1                           → .assisted (어댑터 부족, 배터리 보조) ※시안에 없음. 배지·헤더 모두 "배터리 보조" (2026-10-03, 배지 "보조 방전"에서 변경)
 ```
 임계값은 0.5 W로 시작했으나 0.1 W로 낮춤 (2026-10-03): 텔레메트리는 대기 시 정확히 0이고, 실제 0.3 W 보조(입력 43.8 + 배터리 0.3 = 시스템 44.1)가 "배터리 대기"로 표시됐다. 깜빡임은 2초 히스테리시스가 막는다.
+- 2026-11-22: 80% 한도 유지 중에도 배터리가 −0.3~−0.5 W씩 빠져(어댑터 33/68 W) "배터리 보조"와 "남은 사용 시간 약 243시간"이 떴다. 충전 한도(`NotChargingReason` = 0x1000000)이면서 1 W 미만이면 `.hold`로 본다. 위 10월의 0.3 W도 어댑터에 여유가 있었으니 같은 드리프트였을 수 있다 (미확인).
 - 단, `.battery`로 들어가고 나오는 전환(분리/연결)은 히스테리시스 없이 즉시 반영한다 (완료 기준 1초).
 - 연결 상태가 바뀐 시각보다 `UpdateTime`이 오래된 스냅샷은 이전 전원의 값이므로 와트를 무시하고 `.hold`로 본다.
 

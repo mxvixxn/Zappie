@@ -81,6 +81,16 @@ struct PowerPresentationTests {
         #expect(b.detailValue == "약 4시간 50분")
     }
 
+    /// The 2026-11-22 screenshot: "배터리 보조" and "남은 사용 시간 약 243시간 25분" while plugged in.
+    @Test func chargeLimitDriftShowsHoldReasonNotTime() {
+        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 33.1, systemLoadW: 33.4, batteryW: -0.3,
+                              percent: 80, timeToEmptyMin: 14605, notChargingReason: ChargeReason.chargeLimit)
+        let p = present(PowerState.classify(s), s)
+        #expect(p.badge == "바이패스")
+        #expect(p.detailLabel == "상태")
+        #expect(p.detailValue == "80% 한도에서 유지 중")
+    }
+
     @Test func menuBarLabelPerState() {
         #expect(present(.charging, charging).menuBar == .init(icon: .bolt, tint: .battery, text: "+31.4W"))
         #expect(present(.hold, hold).menuBar == .init(icon: .plug, tint: .adapter, text: "12.3W"))

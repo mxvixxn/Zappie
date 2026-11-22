@@ -52,6 +52,7 @@ final class PowerMonitor {
     @ObservationIgnored private var thermalTracker = ThermalLimitTracker()
     private let notify: (TemperatureWatch.Message) -> Void
     private var debouncer = StateDebouncer(delay: 2)
+    @ObservationIgnored private var timeToEmptyCheck = TimeToEmptyCheck()
     private var connectionChangedAt: Date?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var runLoopSource: CFRunLoopSource?
@@ -117,6 +118,8 @@ final class PowerMonitor {
         if let changed = connectionChangedAt, let updated = reading.updateTime, updated < changed {
             reading = reading.withHiddenWatts()
         }
+        timeToEmptyCheck.record(reading, at: time)
+        reading.timeToEmptyMin = timeToEmptyCheck.checked(reading)
         snapshot = reading
         state = debouncer.update(PowerState.classify(reading, connectionChangedAt: connectionChangedAt), at: time)
         history.record(reading, at: time)
@@ -255,5 +258,44 @@ final class PowerMonitor {
         while case let object = IOIteratorNext(iterator), object != IO_OBJECT_NULL {
             IOObjectRelease(object)
         }
+    }
+}
+
+/// Cross-checks the driver's `AvgTimeToEmpty` against the battery drain measured live.
+///
+/// The driver value is an average that trails a change of power source: right after an unplug
+/// from the charge-limit hold it still reflects the ~20 mA drift and read 15,019 min (250 h)
+/// while the battery delivered 26.3 W (2026-11-22). Such a value is withheld ("계산 중").
+struct TimeToEmptyCheck {
+    /// Drain is averaged over this long, like the driver's own average. The driver's exact
+    /// window is unverified.
+    static let window: TimeInterval = 60
+    /// How many times apart the driver and measured estimates may be before the driver's is
+    /// withheld. Steady use agrees within 10% (`ioreg-replugged.txt`); the lag is ~100×.
+    static let tolerance = 3.0
+
+    private var drainW: [(date: Date, watts: Double)] = []
+    private var connected: Bool?
+
+    mutating func record(_ s: PowerSnapshot, at date: Date) {
+        if s.isExternalConnected != connected {
+            drainW.removeAll()
+            connected = s.isExternalConnected
+        }
+        drainW.removeAll { date.timeIntervalSince($0.date) > Self.window || $0.date > date }
+        guard s.telemetryValid, let w = s.batteryW, w < -PowerState.idleThresholdW else { return }
+        drainW.append((date, -w))
+    }
+
+    /// The driver's minutes, or nil while they disagree with the measured drain. Kept as is
+    /// when the remaining charge or voltage is unknown, since there is nothing to check against.
+    func checked(_ s: PowerSnapshot) -> Int? {
+        guard let driver = s.timeToEmptyMin else { return nil }
+        guard let mAh = s.remainingCapacitymAh, let volts = s.batteryVoltageV else { return driver }
+        guard !drainW.isEmpty else { return nil }
+        let watts = drainW.reduce(0) { $0 + $1.watts } / Double(drainW.count)
+        let measured = Double(mAh) * volts * 0.06 / watts  // mAh × V = mWh; ÷ 1000 → Wh; × 60 → min
+        let ratio = Double(driver) / measured
+        return (1 / Self.tolerance...Self.tolerance).contains(ratio) ? driver : nil
     }
 }

@@ -35,6 +35,20 @@ struct PowerStateClassifyTests {
         #expect(PowerState.classify(snapshot(connected: true, batteryW: 0.3)) == .charging)
     }
 
+    /// 2026-11-22: held at the 80% limit, the battery drifted −0.3…−0.5 W while the adapter
+    /// supplied only 33 of its 68 W. That is still holding, not a battery assist.
+    @Test func chargeLimitDriftIsHold() {
+        var s = PowerSnapshot(isExternalConnected: true, batteryW: -0.3, notChargingReason: ChargeReason.chargeLimit)
+        #expect(PowerState.classify(s) == .hold)
+        s.batteryW = -0.5
+        #expect(PowerState.classify(s) == .hold)
+    }
+
+    @Test func realDischargeAtChargeLimitIsAssisted() {
+        let s = PowerSnapshot(isExternalConnected: true, batteryW: -5, notChargingReason: ChargeReason.chargeLimit)
+        #expect(PowerState.classify(s) == .assisted)
+    }
+
     /// Right after plugging in, IORegistry still publishes the discharge numbers.
     @Test func telemetryOlderThanConnectionChangeIsTreatedAsHold() {
         let stale = snapshot(connected: true, batteryW: -16.8, updated: t0)
