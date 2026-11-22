@@ -265,13 +265,13 @@ final class PowerMonitor {
 ///
 /// After an unplug the driver keeps publishing its pre-unplug values until its next refresh
 /// (up to ~60 s): it read 15,019 min (250 h), computed from the charge-limit drift, while the
-/// battery delivered 26.3 W (2026-11-22). Such a value is withheld ("계산 중"); the first refresh
-/// after the unplug already matched the measured estimate (147 vs 147 min).
+/// battery delivered 26.3 W (2026-11-22). Until the driver catches up, the estimate measured
+/// here is shown instead; the first refresh after that unplug matched it exactly (147 min).
 struct TimeToEmptyCheck {
     /// Drain is averaged over this long to smooth out load spikes.
     static let window: TimeInterval = 60
-    /// How many times apart the driver and measured estimates may be before the driver's is
-    /// withheld. Steady use agrees within 10% (`ioreg-replugged.txt`); the lag is ~100×.
+    /// How many times apart the driver and measured estimates may be before the measured one is
+    /// shown. Steady use agrees within 10% (`ioreg-replugged.txt`); the lag is ~100×.
     static let tolerance = 3.0
 
     private var drainW: [(date: Date, watts: Double)] = []
@@ -287,15 +287,17 @@ struct TimeToEmptyCheck {
         drainW.append((date, -w))
     }
 
-    /// The driver's minutes, or nil while they disagree with the measured drain. Kept as is
-    /// when the remaining charge or voltage is unknown, since there is nothing to check against.
+    /// The driver's minutes while they agree with the measured drain; otherwise (stale or
+    /// missing) the measured estimate. Nil until a drain is measured. The driver's as is when the
+    /// remaining charge or voltage is unknown, since there is nothing to measure with.
     func checked(_ s: PowerSnapshot) -> Int? {
-        guard let driver = s.timeToEmptyMin else { return nil }
-        guard let mAh = s.remainingCapacitymAh, let volts = s.batteryVoltageV else { return driver }
+        guard let mAh = s.remainingCapacitymAh, let volts = s.batteryVoltageV else { return s.timeToEmptyMin }
         guard !drainW.isEmpty else { return nil }
         let watts = drainW.reduce(0) { $0 + $1.watts } / Double(drainW.count)
         let measured = Double(mAh) * volts * 0.06 / watts  // mAh × V = mWh; ÷ 1000 → Wh; × 60 → min
-        let ratio = Double(driver) / measured
-        return (1 / Self.tolerance...Self.tolerance).contains(ratio) ? driver : nil
+        if let driver = s.timeToEmptyMin, (1 / Self.tolerance...Self.tolerance).contains(Double(driver) / measured) {
+            return driver
+        }
+        return Int(measured.rounded())
     }
 }

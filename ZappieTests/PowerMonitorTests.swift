@@ -134,13 +134,13 @@ struct PowerMonitorTests {
         #expect(rig.liveDisabled == 0)
     }
 
-    /// 2026-11-22: right after unplugging from the 80% hold the driver still averaged the ~20 mA
-    /// drift and published 15,019 min (250 h) while the battery delivered 26.3 W.
-    @Test func withholdsLaggingTimeToEmpty() {
+    /// 2026-11-22: right after unplugging from the 80% hold the driver still published its
+    /// pre-unplug 15,019 min (250 h) while the battery delivered 26.3 W (≈ 130 min).
+    @Test func replacesLaggingTimeToEmptyWithMeasured() {
         let rig = Rig()
         rig.step(0, PowerSnapshot(isExternalConnected: false, batteryW: -26.3, batteryVoltageV: 12.3,
                                   remainingCapacitymAh: 4626, timeToEmptyMin: 15019))
-        #expect(rig.monitor.snapshot?.timeToEmptyMin == nil)
+        #expect(rig.monitor.snapshot?.timeToEmptyMin == 130)
     }
 
     @Test func keepsAgreeingTimeToEmpty() {
@@ -170,12 +170,29 @@ private func reading(connected: Bool = false, batteryW: Double, minutes: Int?,
 }
 
 struct TimeToEmptyCheckTests {
-    /// Just after an unplug the driver still averages the hold drift: 250 h at 26.3 W.
-    @Test func laggingDriverEstimateIsWithheld() {
+    /// Just after an unplug the driver still publishes the hold drift's 250 h at 26.3 W.
+    @Test func laggingDriverEstimateIsReplacedByMeasured() {
         var check = TimeToEmptyCheck()
         let s = reading(batteryW: -26.3, minutes: 15019)
         check.record(s, at: t0)
-        #expect(check.checked(s) == nil)
+        #expect(check.checked(s) == 130)
+    }
+
+    /// After an unplug from zero current the driver publishes 65535 ("no estimate") until it refreshes.
+    @Test func missingDriverEstimateUsesMeasured() {
+        var check = TimeToEmptyCheck()
+        let s = reading(batteryW: -26.3, minutes: nil)
+        check.record(s, at: t0)
+        #expect(check.checked(s) == 130)
+    }
+
+    /// 2026-11-22 unplug, first driver refresh: 4,602 mAh, 12.146 V, −22.82 W → both 147 min.
+    @Test func measuredMatchesTheDriverAfterItsRefresh() {
+        var check = TimeToEmptyCheck()
+        let s = PowerSnapshot(isExternalConnected: false, batteryW: -22.82, batteryVoltageV: 12.146,
+                              remainingCapacitymAh: 4602, timeToEmptyMin: nil)
+        check.record(s, at: t0)
+        #expect(check.checked(s) == 147)
     }
 
     /// `ioreg-replugged.txt`: 4,698 mAh, 12.298 V, −16.86 W, driver 225 min (measured ≈ 206).

@@ -53,7 +53,7 @@ Deprecated 주의: `kIOMasterPortDefault`는 macOS 12부터 deprecated → `kIOM
 | 어댑터 정보 | `AdapterDetails` (`Watts`, `AdapterVoltage`, `Current`, `Manufacturer`, `Name`, `Description`) | W / mV / mA | ✅ 70W 어댑터인데 `Watts`=68. 프로토콜은 `Description`("pd charger") |
 | 배터리 % | `CurrentCapacity` | % | ✅ 확인. raw mAh는 `BatteryData.RemainingCapacity` (Pack에는 `AppleRawCurrentCapacity`) |
 | 남은 용량 | `BatteryData.RemainingCapacity` | mAh | ✅ 2026-11-22: 80%일 때 4,626~4,736 |
-| 남은 시간 | `AvgTimeToFull` / `AvgTimeToEmpty` | 분 | 65535 = 계산 중/없음 처리. ⚠️ `AvgTimeToEmpty`는 남은 용량 ÷ 평균 전류라 늦게 따라온다 (아래) |
+| 남은 시간 | `AvgTimeToFull` / `AvgTimeToEmpty` | 분 | 65535 = 계산 중/없음 처리. ⚠️ `AvgTimeToEmpty`는 분리·연결 직후 최대 약 60초 동안 이전 값이 남는다 (아래) |
 | 충전 중 여부 | `IsCharging`, `ChargerData.NotChargingReason` | Bool / 비트마스크 | 한도 유지 중 `NotChargingReason`=16777216 (0이 아님) |
 
 **실시간 와트: SMC** (2026-10-03, 읽기 전용 · 비공개 인터페이스)
@@ -121,7 +121,7 @@ Deprecated 주의: `kIOMasterPortDefault`는 macOS 12부터 deprecated → `kIOM
 - 한도 유지 중 드리프트: 80% 한도(`NotChargingReason` = 충전 한도)에서 배터리가 −20~−40 mA(−0.3~−0.5 W)씩 조금 빠진다. 어댑터는 68 W 중 33 W만 쓰는데도 그렇다. 드라이버는 이 전류로 계산해 14,605분(243시간 25분)을 낸다.
 - 분리 직후 지연: 배터리가 26.3 W를 내는데도 15,019분(250시간 19분)이 나왔다 (실제는 약 130분). 원인은 긴 평균이 아니라 **드라이버가 아직 갱신되지 않은 것**이다. 3초 간격 측정(2026-11-22): 분리 후 `ExternalConnected`는 바로 0이 되지만, 나머지 값(`AvgTimeToEmpty` 14,142, `BatteryPower` −0.23 W)은 직전 갱신 그대로 약 60초(다음 `UpdateTime`)까지 남았다. 첫 갱신에서 곧바로 147분이 나와 직접 계산한 147분과 같았다. 다시 꽂은 뒤 방전 때 값 138분이 남았던 것도 같은 이유다.
 - 정상 방전에선 맞는다: `ioreg-replugged.txt` 4,698 mAh × 12.298 V ÷ 16.86 W ≈ 206분, 드라이버 225분.
-- 처리: 연결 중 드리프트는 `.hold`로 보고 시간 대신 유지 이유를 보인다 (§2). 그 밖에는 `TimeToEmptyCheck`가 남은 mAh × 전압 ÷ 최근 60초 평균 방전 W로 직접 계산해, 드라이버 값이 3배 넘게 다르면 "계산 중"으로 둔다. 측정은 연결 상태가 바뀔 때 새로 시작한다. 실제 분리로 확인함: "계산 중"은 드라이버의 다음 갱신(최대 약 60초)까지만 보이고, 그 뒤엔 드라이버 값이 나온다.
+- 처리: 연결 중 드리프트는 `.hold`로 보고 시간 대신 유지 이유를 보인다 (§2). 그 밖에는 `TimeToEmptyCheck`가 남은 mAh × 전압 ÷ 최근 60초 평균 방전 W로 직접 계산해, 드라이버 값이 3배 넘게 다르거나 없으면(65535) 직접 계산한 값을 보인다. 드라이버의 다음 갱신(최대 약 60초) 뒤엔 다시 드라이버 값이 나온다. 측정은 연결 상태가 바뀔 때 새로 시작하고, 아직 방전을 한 번도 재지 못했으면 "계산 중". (처음엔 "계산 중"으로만 두었다가, 실제 분리에서 직접 계산값 147분 = 드라이버 147분을 확인하고 2026-11-22 바꿈)
 
 **충전 한도(80%)**: 공개 API로 macOS 충전 한도 설정값을 읽는 방법은 확인하지 못했다. v1에서는 표시하지 않거나 "—"로 둔다.
 
