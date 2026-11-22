@@ -1,6 +1,54 @@
 import Foundation
 import UserNotifications
 
+/// A macOS notification's text.
+struct AlertMessage: Equatable, Sendable {
+    var title: String
+    var body: String
+}
+
+/// "배터리 보조" alert: plugged in, but the adapter falls short and the battery helps.
+/// Notifies once per assist spell of 10 s or more at 1 W or more, at most every 30 minutes.
+struct AssistWatch {
+    static let minimumDuration: TimeInterval = 10
+    /// Smaller assists don't matter, and may be drift like the charge-limit one (`PowerState`).
+    static let minimumW = 1.0
+    static let renotifyAfter: TimeInterval = 30 * 60
+
+    private var spellStart: Date?
+    private var spellHandled = false
+    private var lastNotified: Date?
+
+    /// Returns true when an alert should go out now.
+    mutating func update(_ state: PowerState?, _ s: PowerSnapshot, at now: Date) -> Bool {
+        guard state == .assisted, let w = s.batteryW, w <= -Self.minimumW else {
+            spellStart = nil
+            spellHandled = false
+            return false
+        }
+        let start = spellStart.map { min($0, now) } ?? now
+        spellStart = start
+        guard !spellHandled, now.timeIntervalSince(start) >= Self.minimumDuration else { return false }
+        spellHandled = true
+        if let last = lastNotified, now >= last, now.timeIntervalSince(last) < Self.renotifyAfter {
+            return false
+        }
+        lastNotified = now
+        return true
+    }
+
+    static func message(for s: PowerSnapshot) -> AlertMessage {
+        let shortfall = if let system = s.systemLoadW, let input = s.adapterInW, let battery = s.batteryW {
+            "Mac이 \(Format.watts(system))를 쓰는데 어댑터는 \(Format.watts(input))만 공급해 "
+                + "배터리가 \(Format.watts(-battery))를 보태고 있습니다."
+        } else {
+            "어댑터 전력이 모자라 배터리가 보태고 있습니다."
+        }
+        return AlertMessage(title: "배터리가 전력을 보태고 있습니다",
+                            body: shortfall + " 전원이 연결돼 있어도 배터리 잔량이 줄어듭니다.")
+    }
+}
+
 /// Battery heat warning. Zappie only warns; it never stops charging (it stays read-only).
 /// Warn at 40 °C, high at 45 °C; clear below 38 °C (high drops to warm below 43 °C).
 /// Notify when the level rises, at most once per 30 minutes unless it rises further.
@@ -10,10 +58,7 @@ struct TemperatureWatch: Sendable {
         static func < (a: Level, b: Level) -> Bool { a.rawValue < b.rawValue }
     }
 
-    struct Message: Equatable, Sendable {
-        var title: String
-        var body: String
-    }
+    typealias Message = AlertMessage
 
     static let warmC = 40.0
     static let hotC = 45.0
@@ -102,7 +147,21 @@ struct ThermalLimitTracker: Sendable {
 /// Posts heat warnings as macOS notifications, if the user keeps them on in settings.
 enum HeatNotifier {
     static func send(_ message: TemperatureWatch.Message) {
-        guard UserDefaults.standard.object(forKey: AppSettings.heatAlertsKey) as? Bool ?? true else { return }
+        Notifier.send(message, id: "zappie.heat", enabledKey: AppSettings.heatAlertsKey)
+    }
+}
+
+/// Posts the battery assist alert, if the user keeps it on in settings.
+enum AssistNotifier {
+    static func send(_ message: AlertMessage) {
+        Notifier.send(message, id: "zappie.assist", enabledKey: AppSettings.assistAlertsKey)
+    }
+}
+
+enum Notifier {
+    /// - Parameter enabledKey: Settings switch for this alert; on unless turned off.
+    static func send(_ message: AlertMessage, id: String, enabledKey: String) {
+        guard UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true else { return }
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
@@ -110,7 +169,7 @@ enum HeatNotifier {
             content.title = message.title
             content.body = message.body
             content.sound = .default
-            center.add(UNNotificationRequest(identifier: "zappie.heat", content: content, trigger: nil))
+            center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
         }
     }
 }

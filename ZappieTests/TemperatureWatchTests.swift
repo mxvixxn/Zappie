@@ -97,3 +97,89 @@ struct TemperatureMonitorTests {
         #expect(monitor.heat == .warm)
     }
 }
+
+/// Battery assist alert: the adapter falls short and the battery helps by 1 W or more for 10 s.
+/// Once per assist spell, at most every 30 min.
+struct AssistWatchTests {
+    let t0 = Date(timeIntervalSince1970: 1_795_330_000)
+    let assist = PowerSnapshot(isExternalConnected: true, adapterInW: 30, systemLoadW: 38, batteryW: -8)
+
+    @Test func notifiesAfterTenSecondsOfAssist() {
+        var w = AssistWatch()
+        #expect(w.update(.assisted, assist, at: t0) == false)
+        #expect(w.update(.assisted, assist, at: t0 + 9) == false)
+        #expect(w.update(.assisted, assist, at: t0 + 10) == true)
+        #expect(w.update(.assisted, assist, at: t0 + 11) == false)
+    }
+
+    @Test func briefAssistRestartsTheCount() {
+        var w = AssistWatch()
+        _ = w.update(.assisted, assist, at: t0)
+        _ = w.update(.hold, assist, at: t0 + 5)
+        _ = w.update(.assisted, assist, at: t0 + 6)
+        #expect(w.update(.assisted, assist, at: t0 + 15) == false)
+        #expect(w.update(.assisted, assist, at: t0 + 16) == true)
+    }
+
+    /// Under 1 W is too small to matter, and may be drift not yet seen (e.g. at 100%).
+    @Test func smallAssistIsQuiet() {
+        var w = AssistWatch()
+        var small = assist
+        small.batteryW = -0.6
+        _ = w.update(.assisted, small, at: t0)
+        #expect(w.update(.assisted, small, at: t0 + 60) == false)
+    }
+
+    @Test func atMostOnceEveryThirtyMinutes() {
+        var w = AssistWatch()
+        _ = w.update(.assisted, assist, at: t0)
+        #expect(w.update(.assisted, assist, at: t0 + 10) == true)
+        _ = w.update(.hold, assist, at: t0 + 20)
+        _ = w.update(.assisted, assist, at: t0 + 100)
+        #expect(w.update(.assisted, assist, at: t0 + 110) == false)
+        // Same spell, past the 30 min: still quiet, it was already passed over.
+        #expect(w.update(.assisted, assist, at: t0 + 1900) == false)
+        _ = w.update(.hold, assist, at: t0 + 1950)
+        _ = w.update(.assisted, assist, at: t0 + 2000)
+        #expect(w.update(.assisted, assist, at: t0 + 2010) == true)
+    }
+
+    @Test func messageNamesTheShortfall() {
+        let m = AssistWatch.message(for: assist)
+        #expect(m.title == "배터리가 전력을 보태고 있습니다")
+        #expect(m.body == "Mac이 38.0 W를 쓰는데 어댑터는 30.0 W만 공급해 배터리가 8.0 W를 보태고 있습니다."
+                    + " 전원이 연결돼 있어도 배터리 잔량이 줄어듭니다.")
+    }
+
+    @Test func messageWithoutWatts() {
+        let m = AssistWatch.message(for: PowerSnapshot(isExternalConnected: true))
+        #expect(m.body == "어댑터 전력이 모자라 배터리가 보태고 있습니다. 전원이 연결돼 있어도 배터리 잔량이 줄어듭니다.")
+    }
+}
+
+@MainActor
+struct AssistMonitorTests {
+    private func alerts(for reading: PowerSnapshot, seconds: Int) -> [AlertMessage] {
+        var sent: [AlertMessage] = []
+        var now = Date(timeIntervalSince1970: 1_795_330_000)
+        let monitor = PowerMonitor(read: { reading }, now: { now }, logReason: { _ in }, notify: { _ in },
+                                   notifyAssist: { sent.append($0) })
+        for _ in 0...seconds {
+            monitor.refresh()
+            now += 1
+        }
+        return sent
+    }
+
+    @Test func notifiesWhenTheAdapterFallsShort() {
+        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 30, systemLoadW: 38, batteryW: -8)
+        #expect(alerts(for: s, seconds: 20).count == 1)
+    }
+
+    /// The 2026-11-22 case: −0.3 W at the 80% limit is holding, never an alert.
+    @Test func chargeLimitDriftNeverNotifies() {
+        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 33.1, systemLoadW: 33.4, batteryW: -0.3,
+                              notChargingReason: ChargeReason.chargeLimit)
+        #expect(alerts(for: s, seconds: 60).isEmpty)
+    }
+}

@@ -51,6 +51,9 @@ final class PowerMonitor {
     private(set) var thermalLimited = false
     @ObservationIgnored private var thermalTracker = ThermalLimitTracker()
     private let notify: (TemperatureWatch.Message) -> Void
+    /// "배터리 보조" alert (see `AssistWatch`).
+    @ObservationIgnored private var assistWatch = AssistWatch()
+    private let notifyAssist: (AlertMessage) -> Void
     private var debouncer = StateDebouncer(delay: 2)
     @ObservationIgnored private var timeToEmptyCheck = TimeToEmptyCheck()
     private var connectionChangedAt: Date?
@@ -65,6 +68,7 @@ final class PowerMonitor {
          disableLiveWatts: @escaping () -> Void = LiveWattsGuard.disable,
          liveWattsDisabled: Bool = false,
          notify: @escaping (TemperatureWatch.Message) -> Void = HeatNotifier.send,
+         notifyAssist: @escaping (AlertMessage) -> Void = AssistNotifier.send,
          history: PowerHistory = PowerHistory(),
          saveHistory: @escaping (HistoryArchive) -> Void = { _ in }) {
         self.read = read
@@ -73,6 +77,7 @@ final class PowerMonitor {
         reasonTracker = ChargeReasonTracker(alreadyLogged: alreadyLogged)
         self.disableLiveWatts = disableLiveWatts
         self.notify = notify
+        self.notifyAssist = notifyAssist
         self.history = history
         self.saveHistory = saveHistory
         liveWattsCheck = LiveWattsCheck(matches: 0, disabled: liveWattsDisabled)
@@ -136,6 +141,9 @@ final class PowerMonitor {
         reasonTracker.newSightings(in: reading, at: time).forEach(logReason)
         if let level = temperatureWatch.update(reading.temperatureC, at: time), let t = reading.temperatureC {
             notify(TemperatureWatch.message(for: level, temperatureC: t, charging: state == .charging))
+        }
+        if assistWatch.update(state, reading, at: time) {
+            notifyAssist(AssistWatch.message(for: reading))
         }
         if temperatureWatch.level != heat {
             heat = temperatureWatch.level

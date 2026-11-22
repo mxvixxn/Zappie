@@ -11,7 +11,8 @@ private final class Rig {
     var liveDisabled = 0
     lazy var monitor = PowerMonitor(read: { [unowned self] in reading }, now: { [unowned self] in now },
                                     logReason: { [unowned self] in logged.append($0) },
-                                    disableLiveWatts: { [unowned self] in liveDisabled += 1 })
+                                    disableLiveWatts: { [unowned self] in liveDisabled += 1 },
+                                    notify: { _ in }, notifyAssist: { _ in })
 
     func step(_ seconds: TimeInterval, _ reading: PowerSnapshot?) {
         now += seconds

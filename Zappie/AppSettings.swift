@@ -26,6 +26,8 @@ enum AppSettings {
     static let liveWattsKey = "liveWattsFromSMC"
     /// macOS notification when the battery runs hot (default on).
     static let heatAlertsKey = "heatAlerts"
+    /// macOS notification when the adapter falls short and the battery helps (default on).
+    static let assistAlertsKey = "assistAlerts"
 
     static let pollIntervals = [1, 2, 5]
 }

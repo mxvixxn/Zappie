@@ -71,6 +71,7 @@ struct SettingsTab: View {
     @AppStorage(AppSettings.labelStyleKey) private var labelStyle = MenuBarLabelStyle.watts
     @AppStorage(AppSettings.liveWattsKey) private var liveWatts = true
     @AppStorage(AppSettings.heatAlertsKey) private var heatAlerts = true
+    @AppStorage(AppSettings.assistAlertsKey) private var assistAlerts = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var loginError: String?
 
@@ -108,6 +109,12 @@ struct SettingsTab: View {
                     Divider().overlay(Theme.border)
                     setting("온도 경고 알림", note: "배터리가 40 °C를 넘으면 알립니다(45 °C 이상은 높은 경고). 같은 경고는 30분에 한 번만 보냅니다. Zappie는 충전을 직접 멈추지 않습니다.") {
                         Toggle("온도 경고 알림", isOn: $heatAlerts)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+                    Divider().overlay(Theme.border)
+                    setting("배터리 보조 알림", note: "전원이 연결돼 있는데 어댑터 전력이 모자라 배터리가 1 W 넘게, 10초 이상 보태면 알립니다. 같은 알림은 30분에 한 번만 보냅니다.") {
+                        Toggle("배터리 보조 알림", isOn: $assistAlerts)
                             .toggleStyle(.switch)
                             .labelsHidden()
                     }
