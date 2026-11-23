@@ -153,3 +153,49 @@ struct PendingPortTests {
         #expect(s.usbDevices == [2: "iPhone"])
     }
 }
+
+/// Which flow nodes are lit (colored glass). Idle ones stay clear.
+struct NodeTintTests {
+    func tree(_ state: PowerState, _ s: PowerSnapshot) -> PowerTree {
+        PowerTree(snapshot: s, state: state)
+    }
+
+    @Test func onlyActiveSourcesAreLit() {
+        let charging = tree(.charging, PowerSnapshot(isExternalConnected: true, adapterInW: 45, systemLoadW: 12,
+                                                     batteryW: 31))
+        #expect(charging.adapterTint == .adapter)
+        #expect(charging.batteryTint == .battery)
+        let battery = tree(.battery, PowerSnapshot(isExternalConnected: false, adapterInW: 0, systemLoadW: 12,
+                                                   batteryW: -12))
+        #expect(battery.adapterTint == nil)
+        #expect(battery.batteryTint == .battery)
+        let hold = tree(.hold, PowerSnapshot(isExternalConnected: true, adapterInW: 12, systemLoadW: 12, batteryW: 0))
+        #expect(hold.adapterTint == .adapter)
+        #expect(hold.batteryTint == nil)
+        let assisted = tree(.assisted, PowerSnapshot(isExternalConnected: true, adapterInW: 30, systemLoadW: 38,
+                                                     batteryW: -8))
+        #expect(assisted.adapterTint == .adapter)
+        #expect(assisted.batteryTint == .battery)
+    }
+
+    @Test func onlyPortsSendingPowerAreLit() throws {
+        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 20, systemLoadW: 20, batteryW: 0,
+                              portOutputs: [PortOutput(port: 2, watts: 9.0, deviceName: "iPhone")],
+                              usbDevices: [3: "SSD"])
+        let t = tree(.hold, s)
+        func port(_ name: String) throws -> PowerTree.Port { try #require(t.ports.first { $0.name == name }) }
+        let names = s.portLayout.ports.map { s.portLayout.name(for: $0) }
+        #expect(t.portTint(try port(names[1])) == .usb)   // port 2: drawing 9 W
+        #expect(t.portTint(try port(names[0])) == nil)    // port 1: empty
+        #expect(t.portTint(try port(names[2])) == nil)    // port 3: device, no watts
+    }
+
+    @Test func chargerPortIsLitAsAdapterOnlyWhileAdapterActive() throws {
+        let input = PowerInput(port: .usbC(1), source: "USB-PD", negotiatedW: 68)
+        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 22, systemLoadW: 22, batteryW: 0,
+                              powerInput: input)
+        let t = tree(.hold, s)
+        let charger = try #require(t.ports.first { $0.isInput })
+        #expect(t.portTint(charger) == .adapter)
+    }
+}

@@ -40,6 +40,15 @@ struct PowerTree: Equatable {
     var ports: [Port]
     var anyPortConnected: Bool { ports.contains { $0.connected && !$0.isInput } }
 
+    // Only parts that are working right now get their color; idle ones stay clear (nil).
+    // The system node is never lit.
+    var adapterTint: Tint? { adapterActive ? .adapter : nil }
+    var batteryTint: Tint? { batteryLink != .idle ? .battery : nil }
+    func portTint(_ port: Port) -> Tint? {
+        if port.isInput { return adapterActive ? .adapter : nil }
+        return port.active ? .usb : nil
+    }
+
     /// A data device seen this recently without watts is still waiting for the battery driver's
     /// refresh; after that it is simply not drawing power.
     static let pendingWindow: TimeInterval = 75
