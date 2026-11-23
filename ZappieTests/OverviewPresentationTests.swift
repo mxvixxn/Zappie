@@ -105,6 +105,9 @@ struct SummaryBarTests {
         full.fullyCharged = true
         #expect(last(full) == .init(label: "상태", value: "완충", dot: .none))
         #expect(last(base) == .init(label: "상태", value: "80% 유지", dot: .none))
+        var paused = base
+        paused.notChargingReason = 128   // any non-zero reason other than the charge limit
+        #expect(last(paused) == .init(label: "상태", value: "80% 일시 중지", dot: .none))
         #expect(SummaryBar(snapshot: base, state: .hold).items[2].dot == .idle)
     }
 

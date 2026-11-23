@@ -132,6 +132,9 @@ struct SummaryBar: Equatable {
                 Item(label: "충전 한도", value: percent, dot: .none)
             } else if s.fullyCharged == true {
                 Item(label: "상태", value: "완충", dot: .none)
+            } else if let reason = s.notChargingReason, reason != 0 {
+                // Same reading as PowerPresentation.bypassReason: an unverified pause, shown generically.
+                Item(label: "상태", value: "\(percent) 일시 중지", dot: .none)
             } else {
                 Item(label: "상태", value: "\(percent) 유지", dot: .none)
             }
