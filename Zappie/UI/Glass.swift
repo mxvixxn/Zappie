@@ -10,12 +10,19 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Draw glass as the solid fallback even on macOS 26+. Render snapshots set it:
+    /// `ImageRenderer` skips views that use `glassEffect`, so they would vanish from the PNGs.
+    @Entry var solidGlass = false
+}
+
 private struct GlassSurface<S: Shape>: ViewModifier {
     let shape: S
     let tint: Tint?
+    @Environment(\.solidGlass) private var solid
 
     func body(content: Content) -> some View {
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), !solid {
             content.glassEffect(.clear.tint(tint.map { Theme.color($0).opacity(Theme.glassTint) }), in: shape)
         } else {
             content
@@ -32,9 +39,10 @@ private struct GlassSurface<S: Shape>: ViewModifier {
 struct GlassGroup<Content: View>: View {
     var spacing: CGFloat? = nil
     @ViewBuilder let content: Content
+    @Environment(\.solidGlass) private var solid
 
     var body: some View {
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), !solid {
             GlassEffectContainer(spacing: spacing) { content }
         } else {
             content

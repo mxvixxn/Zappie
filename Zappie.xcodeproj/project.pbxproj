@@ -48,6 +48,7 @@
 		B9996DE9F83A88F21DF91437 /* HistoryPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A57D61FC513F5B17F13F56B /* HistoryPersistenceTests.swift */; };
 		BC7647B8A5765AB03B8314A3 /* OverviewPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF1CCB988B78D05E5CD0F97 /* OverviewPresentationTests.swift */; };
 		D47FD7D38E6CE68507B9F237 /* DetailTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455979CEE452E0D1B6E3E37D /* DetailTabs.swift */; };
+		D4CDECF2CAA23B463DF0EBE6 /* TitlePill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FB905A15517CCE738AE92AB /* TitlePill.swift */; };
 		D5E6F9D2FE593D0C22EB36A4 /* PortLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889E230190F5685F76F17D23 /* PortLayout.swift */; };
 		DF4B020F6D35D235A900B09B /* PowerReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13BE3D6743EDAE837C213FA1 /* PowerReader.swift */; };
 		E2ED9D02EFD118519212FA03 /* PowerMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3C3CEC65392B9A0488556A /* PowerMonitor.swift */; };
@@ -75,6 +76,7 @@
 		13BE3D6743EDAE837C213FA1 /* PowerReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerReader.swift; sourceTree = "<group>"; };
 		15A3A2BA8DFFA077075D2D8D /* OverviewPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewPresentation.swift; sourceTree = "<group>"; };
 		1646210A36754EDFC85A2BD2 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		1FB905A15517CCE738AE92AB /* TitlePill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitlePill.swift; sourceTree = "<group>"; };
 		249616148354C772AB6A3241 /* ZappieApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZappieApp.swift; sourceTree = "<group>"; };
 		24AF91567342D599D82F3B98 /* HistoryChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryChartCard.swift; sourceTree = "<group>"; };
 		2853B12B86FD7A37880986B3 /* TemperatureWatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemperatureWatchTests.swift; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 				38330E5FDEB27A99AEEF7E9F /* PowerTree.swift */,
 				BA51C57C2DA3F4D6C227D074 /* PowerTreeView.swift */,
 				2E8418B539C2E368A6F34609 /* Theme.swift */,
+				1FB905A15517CCE738AE92AB /* TitlePill.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -360,6 +363,7 @@
 				68817C9B602B4909E5D7EBB1 /* SMCValidator.swift in Sources */,
 				B7E998D0E85FEDB5DE307973 /* TemperatureWatch.swift in Sources */,
 				00D2DC6429BE19C77FE92463 /* Theme.swift in Sources */,
+				D4CDECF2CAA23B463DF0EBE6 /* TitlePill.swift in Sources */,
 				E7951F9C0DA3BBC42B358B0D /* ZappieApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

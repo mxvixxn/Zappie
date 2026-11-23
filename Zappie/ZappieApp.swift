@@ -38,6 +38,8 @@ struct ZappieApp: App {
             MainWindowScene(monitor: monitor)
         }
         .defaultSize(width: 1200, height: 960)
+        // Content runs under the title bar; the traffic lights stay where macOS puts them.
+        .windowStyle(.hiddenTitleBar)
     }
 
     private func saveHistory(on center: NotificationCenter, _ name: Notification.Name) {

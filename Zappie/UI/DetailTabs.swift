@@ -1,19 +1,21 @@
 import SwiftUI
 
-/// Shared page chrome for the non-overview tabs.
+/// Shared page chrome for the non-overview tabs: content scrolls under a floating title pill.
 struct TabPage<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text(title).font(.system(size: 22, weight: .bold))
-                content
+        ZStack(alignment: .topLeading) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    content
+                }
+                .padding(MainWindow.contentInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            TitlePill(title: title)
+                .offset(x: MainWindow.pillOrigin.x, y: MainWindow.pillOrigin.y)
         }
     }
 }

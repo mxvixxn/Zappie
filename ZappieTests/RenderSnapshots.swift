@@ -50,7 +50,7 @@ struct RenderSnapshots {
         for (name, snapshot) in Self.cases {
             let monitor = PowerMonitor(read: { snapshot }, logReason: { _ in }, notify: { _ in })
             monitor.refresh()
-            let renderer = ImageRenderer(content: DropdownView(monitor: monitor))
+            let renderer = ImageRenderer(content: DropdownView(monitor: monitor).environment(\.solidGlass, true))
             renderer.scale = 2
             let image = try #require(renderer.nsImage)
             let tiff = try #require(image.tiffRepresentation)
@@ -97,7 +97,8 @@ struct RenderSnapshots {
         for (name, width, height) in [("main-overview", 1200.0, 908.0), ("main-overview-narrow", 960.0, 1300.0)] {
             let renderer = ImageRenderer(content: MainWindow(monitor: monitor, scrolls: false)
                 .frame(width: width, height: height)
-                .defaultAppStorage(defaults))
+                .defaultAppStorage(defaults)
+                .environment(\.solidGlass, true))
             renderer.scale = 1
             let image = try #require(renderer.nsImage)
             let tiff = try #require(image.tiffRepresentation)

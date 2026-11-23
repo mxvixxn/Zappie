@@ -9,6 +9,16 @@ enum MainSection: String, CaseIterable, Identifiable {
     case settings = "설정"
 
     var id: Self { self }
+
+    var symbol: String {
+        switch self {
+        case .overview: "bolt.horizontal.circle"
+        case .history: "chart.xyaxis.line"
+        case .adapter: "powerplug.portrait"
+        case .battery: "battery.75percent"
+        case .settings: "gearshape"
+        }
+    }
 }
 
 struct MainWindow: View {
@@ -16,10 +26,19 @@ struct MainWindow: View {
     var scrolls = true
     @AppStorage(AppSettings.sectionKey) private var section: MainSection = .overview
 
+    static let sidebarWidth: CGFloat = 206
+    /// The sidebar floats this far from the window edges; its top clears the traffic lights.
+    static let sidebarInset: CGFloat = 10
+    static let sidebarTop: CGFloat = 44
+    /// Where tab content starts, so it begins beside the sidebar and below the title pill.
+    /// Content may still scroll under both; they are glass.
+    static let contentInset = EdgeInsets(top: 16 + Theme.pillHeight + 16, leading: sidebarWidth + sidebarInset * 2 + 12,
+                                         bottom: 24, trailing: 24)
+    /// Top-left corner of the floating title pill.
+    static let pillOrigin = CGPoint(x: contentInset.leading, y: 16)
+
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Rectangle().fill(Theme.divider).frame(width: 1)
+        ZStack(alignment: .topLeading) {
             Group {
                 switch section {
                 case .overview: OverviewView(monitor: monitor, scrolls: scrolls)
@@ -30,8 +49,11 @@ struct MainWindow: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            sidebar
         }
         .background(Theme.background)
+        .ignoresSafeArea()
         .foregroundStyle(Theme.text)
         .monospacedDigit()
         .preferredColorScheme(.dark)
@@ -39,28 +61,37 @@ struct MainWindow: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(MainSection.allCases) { item in
                 let selected = item == section
                 Button {
                     section = item
                 } label: {
-                    Text(item.rawValue)
+                    Label(item.rawValue, systemImage: item.symbol)
                         .font(.system(size: 13, weight: selected ? .semibold : .regular))
                         .foregroundStyle(selected ? Theme.text : Theme.sidebarText)
                         .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                        .background(selected ? Theme.adapter.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                        .background {
+                            if selected {
+                                Capsule().fill(Color.white.opacity(0.10))
+                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.6))
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
             Spacer()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 16)
-        .frame(width: 200)
-        .background(Theme.sidebar)
+        .padding(.horizontal, 12)
+        .padding(.top, 18)
+        .frame(width: Self.sidebarWidth)
+        .frame(maxHeight: .infinity)
+        .glassSurface(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.leading, Self.sidebarInset)
+        .padding(.top, Self.sidebarTop)
+        .padding(.bottom, Self.sidebarInset)
     }
 }
 
