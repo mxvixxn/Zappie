@@ -39,6 +39,7 @@
 		974A4B394BE575B85113B61C /* PowerHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D36A6E69A1963BE036FCFA6 /* PowerHistoryTests.swift */; };
 		9BADC53928C66DEBBFBA09E6 /* PowerStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3EB8A7FE005B79EFD947AF9 /* PowerStateTests.swift */; };
 		9FBD0BEC5E0C1C55B224FB3C /* PowerHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2969A9F90202742BE828E145 /* PowerHistory.swift */; };
+		A536F74211160B51DEDB38FA /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34A2FFB141B20DDF40E55F2C /* Glass.swift */; };
 		A858C84891B5132F645219D2 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1646210A36754EDFC85A2BD2 /* OverviewView.swift */; };
 		AACC8BEEBAD136EC3B3806AE /* ChargeReason.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25AD71C9E144F740965B92A /* ChargeReason.swift */; };
 		AEEB27E6096F64328C9C4EB3 /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F25DC705E2A122CF11F2BB /* MainWindow.swift */; };
@@ -79,6 +80,7 @@
 		2853B12B86FD7A37880986B3 /* TemperatureWatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemperatureWatchTests.swift; sourceTree = "<group>"; };
 		2969A9F90202742BE828E145 /* PowerHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerHistory.swift; sourceTree = "<group>"; };
 		2E8418B539C2E368A6F34609 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		34A2FFB141B20DDF40E55F2C /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		364A31146216196A6CAF1B82 /* ZappieTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZappieTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		38330E5FDEB27A99AEEF7E9F /* PowerTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerTree.swift; sourceTree = "<group>"; };
 		3EF1CCB988B78D05E5CD0F97 /* OverviewPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewPresentationTests.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 				57F9520C806283AAE550071D /* DetailPresentation.swift */,
 				455979CEE452E0D1B6E3E37D /* DetailTabs.swift */,
 				BAD9AFAA5699DB8098969E11 /* DropdownView.swift */,
+				34A2FFB141B20DDF40E55F2C /* Glass.swift */,
 				24AF91567342D599D82F3B98 /* HistoryChartCard.swift */,
 				B2F25DC705E2A122CF11F2BB /* MainWindow.swift */,
 				9D37628C3B4896787F5DCD27 /* MenuBarLabel.swift */,
@@ -337,6 +340,7 @@
 				57CF806824E09917D6C76FE0 /* DetailPresentation.swift in Sources */,
 				D47FD7D38E6CE68507B9F237 /* DetailTabs.swift in Sources */,
 				9613E6C53EF77AA4DA84F8BD /* DropdownView.swift in Sources */,
+				A536F74211160B51DEDB38FA /* Glass.swift in Sources */,
 				3A94945760F9EEB2DEDE8603 /* HistoryChartCard.swift in Sources */,
 				AEEB27E6096F64328C9C4EB3 /* MainWindow.swift in Sources */,
 				8A2DC301ADAEFCF0AFCCFCEE /* MenuBarLabel.swift in Sources */,
