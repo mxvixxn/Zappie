@@ -29,10 +29,9 @@ struct DropdownView: View {
     @ViewBuilder
     private func content(_ p: PowerPresentation, _ tree: PowerTree) -> some View {
         header(p)
+        // Glass nodes sit straight on the dropdown, lit only while working (same rule as the main window).
         PowerTreeView(tree: tree, metrics: .compact)
-            .padding(10)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+            .padding(.vertical, 4)
         HStack {
             Text(p.detailLabel).foregroundStyle(Theme.secondaryText)
             Spacer()
@@ -73,18 +72,10 @@ struct DropdownView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Button {
+            OpenAppButton {
                 openWindow(id: "main")
                 NSApp.activate()
-            } label: {
-                Label("앱에서 자세히 보기", systemImage: "macwindow")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.buttonText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Theme.adapter, in: RoundedRectangle(cornerRadius: 10))
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
 
             Menu {
                 Button("설정…") {
@@ -98,14 +89,42 @@ struct DropdownView: View {
                 Image(systemName: "gearshape")
                     .font(.system(size: 15))
                     .frame(width: 44, height: 44)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+                    .glassSurface(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .frame(width: 44, height: 44)
             .accessibilityLabel("설정")
+        }
+    }
+}
+
+/// "앱에서 자세히 보기": lavender prominent glass on macOS 26+, today's solid lavender button below.
+private struct OpenAppButton: View {
+    let action: () -> Void
+    @Environment(\.solidGlass) private var solid
+
+    private var label: some View {
+        Label("앱에서 자세히 보기", systemImage: "macwindow")
+            .font(.system(size: 13, weight: .semibold))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+
+    var body: some View {
+        if #available(macOS 26, *), !solid {
+            Button(action: action) { label }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .tint(Theme.adapter)
+        } else {
+            Button(action: action) {
+                label
+                    .foregroundStyle(Theme.buttonText)
+                    .background(Theme.adapter, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
         }
     }
 }
