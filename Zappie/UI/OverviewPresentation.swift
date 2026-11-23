@@ -18,17 +18,6 @@ extension Format {
 
 /// Main window "개요" cards, derived from one snapshot.
 struct OverviewPresentation: Equatable {
-    struct Composition: Equatable {
-        struct Row: Equatable {
-            var label: String
-            var tint: Tint?
-            var fraction: Double
-            var valueText: String
-        }
-        var totalText: String
-        var rows: [Row]
-    }
-
     struct Adapter: Equatable {
         var ratedText: String
         var subtitle: String
@@ -51,14 +40,12 @@ struct OverviewPresentation: Equatable {
         var value: String
     }
 
-    var composition: Composition?
     var adapter: Adapter?
     var batteryTiles: [Tile]
     var ports: [Port]
 
     init(snapshot s: PowerSnapshot, state: PowerState) {
         let connected = state != .battery
-        composition = connected ? Self.composition(s) : nil
         adapter = connected ? s.adapter.map {
             Self.adapter($0, inputW: s.adapterInW, lossW: s.adapterLossW, port: s.powerInput?.portName(in: s.portLayout))
         } : nil
@@ -73,32 +60,6 @@ struct OverviewPresentation: Equatable {
                         device: PortOutput.describeDevice(p))
         }
 
-    }
-
-    /// Input = system + battery charge + other. Other is the remainder, clamped at zero.
-    /// USB output is part of system load, so when present system splits into Mac + USB.
-    private static func composition(_ s: PowerSnapshot) -> Composition? {
-        guard let input = s.adapterInW, let system = s.systemLoadW else { return nil }
-        let charge = max(s.batteryW ?? 0, 0)
-        let other = max(input - system - charge, 0)
-        let usb = s.usbOutW
-        let denominator = max(input, system + charge + other)
-
-        func row(_ label: String, _ tint: Tint?, _ w: Double) -> Composition.Row {
-            let fraction = denominator > 0 ? w / denominator : 0
-            return .init(label: label, tint: tint, fraction: fraction,
-                         valueText: "\(Format.watts(w)) · \(Format.percent(fraction))")
-        }
-        let systemRows = usb > 0
-            ? [row("Mac 본체", .adapter, max(system - usb, 0)), row("USB 기기 출력", .usb, usb)]
-            : [row("시스템 소비", .adapter, system)]
-        return Composition(
-            totalText: Format.watts(input),
-            rows: systemRows + [
-                row("배터리 충전", .battery, charge),
-                row("기타·손실 (계산값)", nil, other),
-            ]
-        )
     }
 
     private static func adapter(_ a: AdapterInfo, inputW: Double?, lossW: Double?, port: String?) -> Adapter {

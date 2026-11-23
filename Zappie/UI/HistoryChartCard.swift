@@ -7,7 +7,16 @@ struct HistoryChartCard: View {
     var now: Date = .now
     var chartHeight: CGFloat = 170
     var showsSummary = false
-    @State private var range: HistoryRange = .hour
+    /// Set by the overview, whose range picker floats in a glass pill instead of sitting in the card.
+    var selectedRange: Binding<HistoryRange>? = nil
+    /// `false` draws no card background and no picker (the overview's full-width chart).
+    var chrome = true
+    @State private var ownRange: HistoryRange = .hour
+
+    private var range: HistoryRange {
+        get { selectedRange?.wrappedValue ?? ownRange }
+        nonmutating set { if let selectedRange { selectedRange.wrappedValue = newValue } else { ownRange = newValue } }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -24,7 +33,7 @@ struct HistoryChartCard: View {
                 }
                 .padding(.leading, 4)
                 Spacer()
-                rangePicker
+                if chrome { rangePicker }
             }
 
             let samples = visibleSamples
@@ -54,9 +63,9 @@ struct HistoryChartCard: View {
                 }
             }
         }
-        .padding(18)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+        .padding(chrome ? 18 : 0)
+        .background(chrome ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(chrome ? Theme.border : .clear))
     }
 
     private var hasUSB: Bool { visibleSamples.contains { $0.usbW > 0 } }
@@ -96,6 +105,38 @@ struct HistoryChartCard: View {
         .padding(2)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
+    }
+}
+
+/// The overview's 1시간 / 6시간 / 24시간 picker, floating in a glass capsule.
+struct RangePill: View {
+    @Binding var range: HistoryRange
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(HistoryRange.allCases) { item in
+                let selected = item == range
+                Button {
+                    range = item
+                } label: {
+                    Text(item.rawValue)
+                        .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? Theme.text : Theme.secondaryText)
+                        .frame(width: 66, height: Theme.pillHeight - 10)
+                        .background {
+                            if selected {
+                                Capsule().fill(Color.white.opacity(0.12))
+                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 0.6))
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 5)
+        .frame(height: Theme.pillHeight)
+        .glassSurface(Capsule())
     }
 }
 

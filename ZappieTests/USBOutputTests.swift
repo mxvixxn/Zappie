@@ -11,19 +11,6 @@ struct USBOutputTests {
         PowerSnapshot(isExternalConnected: true, adapterInW: 17.3, systemLoadW: 17.3, batteryW: 0, portOutputs: ports)
     }
 
-    @Test func compositionListsUSBOutput() throws {
-        let c = try #require(OverviewPresentation(snapshot: hub, state: .hold).composition)
-        #expect(c.rows.map(\.label) == ["Mac 본체", "USB 기기 출력", "배터리 충전", "기타·손실 (계산값)"])
-        #expect(c.rows[1].valueText == "5.3 W · 31%")
-        #expect(c.rows[1].tint == .usb)
-    }
-
-    @Test func compositionOmitsUSBRowWhenIdle() throws {
-        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 12, systemLoadW: 12, batteryW: 0)
-        let c = try #require(OverviewPresentation(snapshot: s, state: .hold).composition)
-        #expect(c.rows.map(\.label) == ["시스템 소비", "배터리 충전", "기타·손실 (계산값)"])
-    }
-
     @Test func portRowsUseNames() {
         let rows = OverviewPresentation(snapshot: hub, state: .hold).ports
         #expect(rows == [.init(name: "오른쪽", watts: "5.3 W", detail: "5.19 V × 1.02 A", device: "전원만 받는 기기")])

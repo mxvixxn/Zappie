@@ -4,126 +4,80 @@ struct OverviewView: View {
     let monitor: PowerMonitor
     /// `ImageRenderer` draws ScrollView contents blank, so render snapshots turn scrolling off.
     var scrolls = true
+    @State private var range: HistoryRange = .hour
 
     private let gap: CGFloat = 18
+    private var inset: EdgeInsets { MainWindow.contentInset }
+    /// Room left under the content so the last card can scroll clear of the summary bar.
+    private var bottomRoom: CGFloat { SummaryBarView.height + 16 + 24 }
 
     var body: some View {
         if let snapshot = monitor.snapshot, let state = monitor.state {
             GeometryReader { geo in
-                let page = content(snapshot, state, column: (geo.size.width - 56 - gap * 2) / 3)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 24)
-                if scrolls {
-                    ScrollView { page }
-                } else {
-                    page
+                let contentWidth = geo.size.width - inset.leading - inset.trailing
+                let page = content(snapshot, state, column: (contentWidth - gap * 2) / 3)
+                    .padding(inset)
+                    .padding(.bottom, bottomRoom)
+                ZStack(alignment: .topLeading) {
+                    if scrolls {
+                        ScrollView { page }
+                    } else {
+                        page
+                    }
+                    floating(snapshot, state, size: geo.size)
                 }
             }
         } else {
             Text(monitor.isSupported ? "전원 정보를 읽는 중…" : "지원하지 않는 기기입니다. 배터리가 있는 Apple Silicon Mac에서만 동작합니다.")
                 .foregroundStyle(Theme.secondaryText)
+                .padding(.leading, inset.leading)
         }
+    }
+
+    /// The glass layer over the scrolling content: title, range picker, summary bar.
+    private func floating(_ s: PowerSnapshot, _ state: PowerState, size: CGSize) -> some View {
+        let p = PowerPresentation(snapshot: s, state: state)
+        // The summary bar centers in the area right of the sidebar, never under it.
+        let left = MainWindow.sidebarWidth + MainWindow.sidebarInset * 2
+        return ZStack(alignment: .topLeading) {
+            TitlePill(title: "개요", badge: p.badge, badgeTint: p.badgeTint, updated: s.updateTime)
+                .offset(x: MainWindow.pillOrigin.x, y: MainWindow.pillOrigin.y)
+            RangePill(range: $range)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, inset.trailing)
+                .offset(y: MainWindow.pillOrigin.y)
+            SummaryBarView(bar: SummaryBar(snapshot: s, state: state), available: size.width - left)
+                .frame(width: size.width - left)
+                .offset(x: left, y: size.height - SummaryBarView.height - 16)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 
     private func content(_ s: PowerSnapshot, _ state: PowerState, column: CGFloat) -> some View {
-        let p = PowerPresentation(snapshot: s, state: state)
         let o = OverviewPresentation(snapshot: s, state: state)
         let wide = column * 2 + gap
 
-        return VStack(alignment: .leading, spacing: gap) {
-            header(p, updated: s.updateTime)
+        return VStack(alignment: .leading, spacing: 28) {
+            PowerTreeView(tree: PowerTree(snapshot: s, state: state,
+                                          connectedSince: monitor.usbConnectedSince,
+                                          heat: monitor.heat,
+                                          thermalLimited: monitor.thermalLimited))
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
 
-            HStack(alignment: .top, spacing: gap) {
-                Card("전력 흐름") {
-                    PowerTreeView(tree: PowerTree(snapshot: s, state: state,
-                                                  connectedSince: monitor.usbConnectedSince,
-                                                  heat: monitor.heat,
-                                                  thermalLimited: monitor.thermalLimited))
+            HistoryChartCard(history: monitor.history, selectedRange: $range, chrome: false)
+
+            VStack(alignment: .leading, spacing: gap) {
+                if !o.ports.isEmpty {
+                    usbCard(o.ports, total: Format.watts(s.usbOutW))
                 }
-                .frame(width: wide)
-                compositionCard(o.composition, p, waiting: !s.telemetryValid)
-                    .frame(width: column)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-
-            HistoryChartCard(history: monitor.history)
-
-            if !o.ports.isEmpty {
-                usbCard(o.ports, total: Format.watts(s.usbOutW))
-            }
-
-            HStack(alignment: .top, spacing: gap) {
-                adapterCard(o.adapter)
-                    .frame(width: column)
-                batteryCard(o.batteryTiles)
-                    .frame(width: wide)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func header(_ p: PowerPresentation, updated: Date?) -> some View {
-        HStack {
-            Text("개요").font(.system(size: 22, weight: .bold))
-            Badge(text: p.badge, tint: p.badgeTint, size: 12)
-            Spacer()
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text(Format.updatedAgo(updated, now: context.date))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.secondaryText)
-            }
-        }
-    }
-
-    private func compositionCard(_ c: OverviewPresentation.Composition?, _ p: PowerPresentation,
-                                 waiting: Bool) -> some View {
-        Card("입력 전력 구성", trailing: c?.totalText) {
-            VStack(alignment: .leading, spacing: 14) {
-                if let c {
-                    GeometryReader { geo in
-                        HStack(spacing: 0) {
-                            ForEach(c.rows, id: \.label) { row in
-                                Rectangle()
-                                    .fill(row.tint.map(Theme.color) ?? Theme.loss)
-                                    .frame(width: geo.size.width * row.fraction)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .background(Theme.border)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                    }
-                    .frame(height: 12)
-
-                    VStack(spacing: 10) {
-                        ForEach(c.rows, id: \.label) { row in
-                            HStack {
-                                Circle()
-                                    .fill(row.tint.map(Theme.color) ?? Theme.loss)
-                                    .frame(width: 8, height: 8)
-                                Text(row.label)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                Spacer(minLength: 8)
-                                Text(row.valueText).fontWeight(.semibold)
-                                    .fixedSize()
-                            }
-                        }
-                    }
-                    .font(.system(size: 13))
-                } else {
-                    Text(waiting ? "갱신 대기 중" : "어댑터가 연결되어 있지 않습니다.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.secondaryText)
+                HStack(alignment: .top, spacing: gap) {
+                    adapterCard(o.adapter)
+                        .frame(width: column)
+                    batteryCard(o.batteryTiles)
+                        .frame(width: wide)
                 }
-
-                Spacer(minLength: 0)
-                Divider().overlay(Theme.border)
-                HStack {
-                    Text(p.detailLabel).foregroundStyle(Theme.secondaryText)
-                    Spacer()
-                    Text(p.detailValue).fontWeight(.semibold)
-                }
-                .font(.system(size: 12))
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

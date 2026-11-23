@@ -43,32 +43,38 @@ struct PowerTreeView: View {
         GeometryReader { geo in
             let l = Layout(width: geo.size.width, portCount: tree.ports.count, nodeHeight: nodeHeight, gap: gap,
                            maxPortWidth: metrics.maxPortWidth, portSpacing: metrics.portSpacing)
+            GlassGroup {
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in drawConnectors(context, l) }
 
-                node(symbol: "powerplug", title: tree.adapterTitle, value: tree.adapterText, tint: Theme.adapter)
-                    .opacity(tree.adapterActive ? 1 : 0.45)
+                node(symbol: "powerplug", title: tree.adapterTitle, value: tree.adapterText, accent: Theme.adapter,
+                     lit: tree.adapterTint)
+                    .opacity(tree.adapterTint == nil ? 0.6 : 1)
                     .frame(width: sourceWidth, height: nodeHeight)
                     .position(x: l.adapterX, y: nodeHeight / 2)
 
                 node(symbol: tree.heat == .normal && !tree.thermalLimited ? "battery.100" : "thermometer.high",
                      title: "배터리 \(tree.batteryPercent)", value: tree.batteryText, detail: tree.batteryHeat,
-                     tint: Theme.battery, alert: heatColor)
+                     accent: Theme.battery, lit: tree.batteryTint, alert: heatColor)
+                    .opacity(tree.batteryTint == nil && heatColor == nil ? 0.6 : 1)
                     .frame(width: sourceWidth, height: nodeHeight)
                     .position(x: l.batteryX, y: nodeHeight / 2)
 
+                // The system node is never lit; its icon keeps the text color.
                 node(symbol: "laptopcomputer", title: "시스템", value: tree.systemText, detail: tree.macText,
-                     tint: Theme.text)
+                     accent: Theme.text, lit: nil, iconAlwaysOn: true)
                     .frame(width: metrics.systemWidth, height: nodeHeight)
                     .position(x: l.centerX, y: l.systemTop + nodeHeight / 2)
 
                 ForEach(Array(tree.ports.enumerated()), id: \.offset) { index, port in
+                    let lit = tree.portTint(port)
                     node(symbol: port.icon.symbol, title: port.name, value: port.watts, detail: port.detail,
-                         tint: port.isInput ? Theme.adapter : port.connected ? Theme.usb : Theme.secondaryText)
-                        .opacity(port.active || port.isInput ? 1 : port.connected ? 0.85 : 0.55)
+                         accent: lit.map(Theme.color) ?? Theme.usb, lit: lit)
+                        .opacity(lit != nil ? 1 : port.connected ? 0.85 : 0.55)
                         .frame(width: l.portWidth, height: portHeight)
                         .position(x: l.portX(index), y: l.portsTop + portHeight / 2)
                 }
+            }
             }
         }
         .frame(height: height)
@@ -177,15 +183,18 @@ struct PowerTreeView: View {
         }
     }
 
-    /// `alert` recolors the detail line and border, for battery heat.
+    /// A floating glass node. `lit` colors the glass and the icon while that part is working;
+    /// idle nodes stay clear with a gray icon. `alert` recolors the detail line and outline, for battery heat.
     private func node(symbol: String, title: String, value: String, detail: String? = nil,
-                      tint: Color, alert: Color? = nil) -> some View {
-        VStack(spacing: metrics.spacing) {
+                      accent: Color, lit: Tint?, iconAlwaysOn: Bool = false, alert: Color? = nil) -> some View {
+        let on = lit != nil || iconAlwaysOn
+        let shape = RoundedRectangle(cornerRadius: metrics.radius + 6, style: .continuous)
+        return VStack(spacing: metrics.spacing) {
             Image(systemName: symbol)
                 .font(.system(size: metrics.symbol, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(on ? accent : Theme.secondaryText)
                 .frame(width: metrics.circle, height: metrics.circle)
-                .background(tint.opacity(tint == Theme.text ? 0.10 : 0.16), in: Circle())
+                .background((on ? accent : Color.white).opacity(on && accent != Theme.text ? 0.18 : 0.08), in: Circle())
             Text(title)
                 .font(.system(size: metrics.title))
                 .foregroundStyle(Theme.secondaryText)
@@ -205,7 +214,7 @@ struct PowerTreeView: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background, in: RoundedRectangle(cornerRadius: metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: metrics.radius).stroke(alert ?? Theme.border, lineWidth: alert == nil ? 1 : 1.5))
+        .glassSurface(shape, tint: lit)
+        .overlay { if let alert { shape.stroke(alert, lineWidth: 1.5) } }
     }
 }

@@ -17,25 +17,6 @@ struct OverviewPresentationTests {
                       batteryVoltageV: 12.3, batteryCurrentA: -1.124, percent: 80, timeToEmptyMin: 290)
     }
 
-    @Test func compositionSplitsInputIntoSystemChargeAndOther() throws {
-        let c = try #require(OverviewPresentation(snapshot: charging, state: .charging).composition)
-        #expect(c.totalText == "45.2 W")
-        #expect(c.rows.map(\.label) == ["시스템 소비", "배터리 충전", "기타·손실 (계산값)"])
-        #expect(c.rows.map(\.valueText) == ["12.3 W · 27%", "31.4 W · 69%", "1.5 W · 3%"])
-        #expect(abs(c.rows.map(\.fraction).reduce(0, +) - 1) < 0.0001)
-    }
-
-    @Test func compositionClampsNegativeOtherToZero() throws {
-        let s = PowerSnapshot(isExternalConnected: true, adapterInW: 14.9, systemLoadW: 15.0, batteryW: 0)
-        let c = try #require(OverviewPresentation(snapshot: s, state: .hold).composition)
-        #expect(c.rows[2].valueText == "0.0 W · 0%")
-        #expect(c.rows[1].valueText == "0.0 W · 0%")
-    }
-
-    @Test func noCompositionOnBattery() {
-        #expect(OverviewPresentation(snapshot: battery, state: .battery).composition == nil)
-    }
-
     @Test func adapterCard() throws {
         let a = try #require(OverviewPresentation(snapshot: charging, state: .charging).adapter)
         #expect(a.ratedText == "68 W")

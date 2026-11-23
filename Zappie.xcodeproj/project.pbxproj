@@ -27,6 +27,7 @@
 		6130852D68249B8E9A3AD106 /* USBOutputTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EED5C85B9893B2F56CFB185 /* USBOutputTests.swift */; };
 		6137AB04F882DC845B66F75A /* DetailPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C8265EFB803AA04E32E648 /* DetailPresentationTests.swift */; };
 		621E3B3144A8E404CA81922C /* PowerSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F08A0289524457FEC729F3D /* PowerSnapshot.swift */; };
+		67E1D74E91ACBDD5C3F584EC /* SummaryBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7ABC520981749A87A5D3636 /* SummaryBarView.swift */; };
 		68817C9B602B4909E5D7EBB1 /* SMCValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B81DF0905BFDA7457BDC1C /* SMCValidator.swift */; };
 		6FE36719D867916836A44207 /* PortLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA00973F6C8BB1DA4B9F449C /* PortLayoutTests.swift */; };
 		71A90A9A8E0D9BB26866EBD0 /* SMCValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7121515056861E1B3DE7FBF0 /* SMCValidatorTests.swift */; };
@@ -104,6 +105,7 @@
 		8C5B24B5F80DB26CD5793678 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		8FA44B4EDBDE6FE62D45A336 /* PowerPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerPresentation.swift; sourceTree = "<group>"; };
 		9D37628C3B4896787F5DCD27 /* MenuBarLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarLabel.swift; sourceTree = "<group>"; };
+		A7ABC520981749A87A5D3636 /* SummaryBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryBarView.swift; sourceTree = "<group>"; };
 		B2F25DC705E2A122CF11F2BB /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
 		BA51C57C2DA3F4D6C227D074 /* PowerTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerTreeView.swift; sourceTree = "<group>"; };
 		BAD9AFAA5699DB8098969E11 /* DropdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropdownView.swift; sourceTree = "<group>"; };
@@ -163,6 +165,7 @@
 				8FA44B4EDBDE6FE62D45A336 /* PowerPresentation.swift */,
 				38330E5FDEB27A99AEEF7E9F /* PowerTree.swift */,
 				BA51C57C2DA3F4D6C227D074 /* PowerTreeView.swift */,
+				A7ABC520981749A87A5D3636 /* SummaryBarView.swift */,
 				2E8418B539C2E368A6F34609 /* Theme.swift */,
 				1FB905A15517CCE738AE92AB /* TitlePill.swift */,
 			);
@@ -361,6 +364,7 @@
 				299A207C4CEEBA0B565BDCB1 /* PowerTreeView.swift in Sources */,
 				74A39F86A1EB6F5C603D6F4D /* SMC.swift in Sources */,
 				68817C9B602B4909E5D7EBB1 /* SMCValidator.swift in Sources */,
+				67E1D74E91ACBDD5C3F584EC /* SummaryBarView.swift in Sources */,
 				B7E998D0E85FEDB5DE307973 /* TemperatureWatch.swift in Sources */,
 				00D2DC6429BE19C77FE92463 /* Theme.swift in Sources */,
 				D4CDECF2CAA23B463DF0EBE6 /* TitlePill.swift in Sources */,
