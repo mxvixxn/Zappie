@@ -134,3 +134,46 @@ struct OverviewPresentation: Equatable {
         ]
     }
 }
+
+/// The floating bar at the bottom of the overview. Always five items, in order:
+/// 입력, 시스템, 배터리, USB 기기, and one that depends on the state.
+/// A dot is colored only while that part is working (`.idle` otherwise), like the flow nodes.
+struct SummaryBar: Equatable {
+    enum Dot: Equatable { case adapter, battery, usb, system, idle, none }
+
+    struct Item: Equatable {
+        var label: String
+        var value: String
+        var dot: Dot
+    }
+
+    var items: [Item]
+
+    init(snapshot s: PowerSnapshot, state: PowerState) {
+        let adapterOn = state != .battery
+        let usb = s.usbOutW
+        items = [
+            Item(label: "입력", value: adapterOn ? Format.watts(s.adapterInW) : "—", dot: adapterOn ? .adapter : .idle),
+            Item(label: "시스템", value: Format.watts(s.systemLoadW), dot: .system),
+            Item(label: "배터리", value: Format.signedWatts(s.batteryW), dot: state == .hold ? .idle : .battery),
+            Item(label: "USB 기기", value: Format.watts(usb), dot: usb > 0 ? .usb : .idle),
+            Self.stateItem(s, state),
+        ]
+    }
+
+    private static func stateItem(_ s: PowerSnapshot, _ state: PowerState) -> Item {
+        let percent = s.percent.map { "\($0)%" } ?? "—"
+        return switch state {
+        case .charging: Item(label: "완료까지", value: Format.duration(minutes: s.timeToFullMin), dot: .none)
+        case .battery, .assisted: Item(label: "남은 시간", value: Format.duration(minutes: s.timeToEmptyMin), dot: .none)
+        case .hold:
+            if s.notChargingReason == ChargeReason.chargeLimit {
+                Item(label: "충전 한도", value: percent, dot: .none)
+            } else if s.fullyCharged == true {
+                Item(label: "상태", value: "완충", dot: .none)
+            } else {
+                Item(label: "상태", value: "\(percent) 유지", dot: .none)
+            }
+        }
+    }
+}

@@ -82,3 +82,56 @@ struct OverviewPresentationTests {
         #expect(Format.updatedAgo(nil, now: t) == "")
     }
 }
+
+/// The floating bar at the bottom of the overview: 입력 · 시스템 · 배터리 · USB 기기 · state item.
+struct SummaryBarTests {
+    @Test func whileCharging() {
+        let bar = SummaryBar(snapshot: PowerSnapshot(isExternalConnected: true, adapterInW: 42.9, systemLoadW: 15.9,
+                                                     batteryW: 31.4, percent: 62, timeToFullMin: 24,
+                                                     portOutputs: [PortOutput(port: 2, watts: 11.9)]),
+                             state: .charging)
+        #expect(bar.items.map(\.label) == ["입력", "시스템", "배터리", "USB 기기", "완료까지"])
+        #expect(bar.items.map(\.value) == ["42.9 W", "15.9 W", "+31.4 W", "11.9 W", "약 24분"])
+        #expect(bar.items.map(\.dot) == [.adapter, .system, .battery, .usb, .none])
+    }
+
+    @Test func onBattery() {
+        let bar = SummaryBar(snapshot: PowerSnapshot(isExternalConnected: false, adapterInW: 0, systemLoadW: 28.1,
+                                                     batteryW: -28.1, percent: 62, timeToEmptyMin: 190),
+                             state: .battery)
+        #expect(bar.items[0] == .init(label: "입력", value: "—", dot: .idle))
+        #expect(bar.items[2].dot == .battery)
+        #expect(bar.items[3] == .init(label: "USB 기기", value: "0.0 W", dot: .idle))
+        #expect(bar.items[4] == .init(label: "남은 시간", value: "약 3시간 10분", dot: .none))
+    }
+
+    @Test func assistedLightsAdapterAndBattery() {
+        let bar = SummaryBar(snapshot: PowerSnapshot(isExternalConnected: true, adapterInW: 30, systemLoadW: 38,
+                                                     batteryW: -8, timeToEmptyMin: 400),
+                             state: .assisted)
+        #expect(bar.items[0].dot == .adapter)
+        #expect(bar.items[2].dot == .battery)
+        #expect(bar.items[4].label == "남은 시간")
+    }
+
+    @Test func stateItemWhileHeld() {
+        func last(_ s: PowerSnapshot) -> SummaryBar.Item { SummaryBar(snapshot: s, state: .hold).items[4] }
+        let base = PowerSnapshot(isExternalConnected: true, adapterInW: 28, systemLoadW: 28, batteryW: 0, percent: 80)
+        var limit = base
+        limit.notChargingReason = ChargeReason.chargeLimit
+        #expect(last(limit) == .init(label: "충전 한도", value: "80%", dot: .none))
+        var full = base
+        full.fullyCharged = true
+        #expect(last(full) == .init(label: "상태", value: "완충", dot: .none))
+        #expect(last(base) == .init(label: "상태", value: "80% 유지", dot: .none))
+        #expect(SummaryBar(snapshot: base, state: .hold).items[2].dot == .idle)
+    }
+
+    @Test func beforeTelemetry() {
+        let bar = SummaryBar(snapshot: PowerSnapshot(isExternalConnected: false, percent: 78, telemetryValid: false),
+                             state: .battery)
+        #expect(bar.items[1].value == "—")
+        #expect(bar.items[2].value == "—")
+        #expect(bar.items[4].value == "계산 중")
+    }
+}
