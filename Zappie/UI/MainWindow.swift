@@ -95,6 +95,24 @@ struct MainWindow: View {
     }
 }
 
+/// Transparent strip over the hidden title bar. Scrolling content now fills that area and would take
+/// the mouse-down, so this keeps the window draggable by its top edge. It sits under the floating pills,
+/// which stay clickable. macOS 14 has no `WindowDragGesture`; there the strip is absent.
+struct TitleBarDragArea: View {
+    static let height: CGFloat = 28
+
+    var body: some View {
+        if #available(macOS 15, *) {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.height)
+                .contentShape(Rectangle())
+                .gesture(WindowDragGesture())
+                .allowsWindowActivationEvents(true)
+        }
+    }
+}
+
 /// The main window's scene content. SwiftUI keeps a closed `Window`'s views alive, and they kept
 /// following the monitor's one-second updates: after opening and closing the window once, the
 /// app idled at ~3% CPU instead of ~1%. Draw nothing while the window is closed.

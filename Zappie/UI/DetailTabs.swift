@@ -14,6 +14,7 @@ struct TabPage<Content: View>: View {
                 .padding(MainWindow.contentInset)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            TitleBarDragArea()
             TitlePill(title: title)
                 .offset(x: MainWindow.pillOrigin.x, y: MainWindow.pillOrigin.y)
         }

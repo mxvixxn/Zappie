@@ -24,6 +24,7 @@ struct OverviewView: View {
                     } else {
                         page
                     }
+                    TitleBarDragArea()
                     floating(snapshot, state, size: geo.size)
                 }
             }
