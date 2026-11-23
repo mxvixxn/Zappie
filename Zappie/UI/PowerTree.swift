@@ -48,6 +48,10 @@ struct PowerTree: Equatable {
         if port.isInput { return adapterActive ? .adapter : nil }
         return port.active ? .usb : nil
     }
+    /// Links follow the same rule: blue only while power flows, gray dashed otherwise
+    /// (a device that is plugged in but drawing nothing included).
+    func portLinkLit(_ port: Port) -> Bool { port.active }
+    var portsTrunkLit: Bool { usbActive }
 
     /// A data device seen this recently without watts is still waiting for the battery driver's
     /// refresh; after that it is simply not drawing power.

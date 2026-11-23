@@ -138,18 +138,18 @@ struct PowerTreeView: View {
 
         // System → ports. Idle branches first so active ones draw on top of the shared bus.
         stroke(context, [.init(x: l.centerX, y: l.systemBottom), .init(x: l.centerX, y: l.portsBus)],
-               tree.anyPortConnected ? Theme.usb : inactive, dashed: !tree.usbActive)
+               tree.portsTrunkLit ? Theme.usb : inactive, dashed: !tree.portsTrunkLit)
         // Draw order: empty, then connected-but-idle, then charging, so stronger lines sit on top.
         func rank(_ p: PowerTree.Port) -> Int { p.active ? 2 : p.connected ? 1 : 0 }
         let order = tree.ports.indices.sorted { rank(tree.ports[$0]) < rank(tree.ports[$1]) }
         // The charger's own port takes no output branch.
         for index in order where !tree.ports[index].isInput {
             let port = tree.ports[index]
-            let active = port.active
+            let active = tree.portLinkLit(port)
             let x = l.portX(index)
             stroke(context, [.init(x: l.centerX, y: l.portsBus), .init(x: x, y: l.portsBus),
                              .init(x: x, y: l.portsTop)],
-                   port.connected ? Theme.usb : inactive, dashed: !active)
+                   active ? Theme.usb : inactive, dashed: !active)
             if active {
                 chevron(context, at: .init(x: x, y: l.portsTop - 2), down: true, Theme.usb)
             }

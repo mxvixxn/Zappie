@@ -190,6 +190,21 @@ struct NodeTintTests {
         #expect(t.portTint(try port(names[2])) == nil)    // port 3: device, no watts
     }
 
+    @Test func idlePortLinksAreGray() throws {
+        // A device plugged in but drawing nothing: its node is clear, so its link must not be blue either.
+        let pending = tree(.hold, PowerSnapshot(isExternalConnected: true, adapterInW: 20, systemLoadW: 20, batteryW: 0,
+                                                usbDevices: [2: "iPhone"]))
+        let waiting = try #require(pending.ports.first { $0.connected })
+        #expect(pending.portLinkLit(waiting) == false)
+        #expect(pending.portsTrunkLit == false)
+
+        let drawing = tree(.hold, PowerSnapshot(isExternalConnected: true, adapterInW: 20, systemLoadW: 20, batteryW: 0,
+                                                portOutputs: [PortOutput(port: 2, watts: 9.0, deviceName: "iPhone")]))
+        let active = try #require(drawing.ports.first { $0.active })
+        #expect(drawing.portLinkLit(active))
+        #expect(drawing.portsTrunkLit)
+    }
+
     @Test func chargerPortIsLitAsAdapterOnlyWhileAdapterActive() throws {
         let input = PowerInput(port: .usbC(1), source: "USB-PD", negotiatedW: 68)
         let s = PowerSnapshot(isExternalConnected: true, adapterInW: 22, systemLoadW: 22, batteryW: 0,
