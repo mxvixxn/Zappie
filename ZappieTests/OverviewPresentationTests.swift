@@ -41,6 +41,16 @@ struct OverviewPresentationTests {
         #expect(a.usageFraction == 1)
     }
 
+    /// A charger that reports no rating reads as 0 W; 0 ÷ 0 must not reach `Int()` (it would crash).
+    @Test(arguments: [nil, 0, 20.0]) func adapterWithoutRatingShowsNoUsage(inputW: Double?) throws {
+        var s = charging
+        s.adapterInW = inputW
+        s.adapter = AdapterInfo(watts: 0, voltageV: 20, currentA: 3.39, name: nil, manufacturer: nil, protocolDescription: "pd charger")
+        let a = try #require(OverviewPresentation(snapshot: s, state: .charging).adapter)
+        #expect(a.usageFraction == 0)
+        #expect(a.usageText == "—")
+    }
+
     @Test func noAdapterCardOnBattery() {
         #expect(OverviewPresentation(snapshot: battery, state: .battery).adapter == nil)
     }

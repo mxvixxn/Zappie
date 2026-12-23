@@ -63,7 +63,8 @@ struct OverviewPresentation: Equatable {
     }
 
     private static func adapter(_ a: AdapterInfo, inputW: Double?, lossW: Double?, port: String?) -> Adapter {
-        let usage = min(max((inputW ?? 0) / Double(a.watts), 0), 1)
+        // A charger that reports no rating reads as 0 W: there is no share to show.
+        let usage = a.watts > 0 ? min(max((inputW ?? 0) / Double(a.watts), 0), 1) : 0
         let negotiated: String = if let v = a.voltageV, let i = a.currentA {
             String(format: "%.1f V × %.2f A", v, i)
         } else {
@@ -73,7 +74,7 @@ struct OverviewPresentation: Equatable {
             ratedText: "\(a.watts) W",
             subtitle: [a.name ?? a.protocolDescription, port].compactMap { $0 }.joined(separator: " · "),
             usageFraction: usage,
-            usageText: Format.percent(usage),
+            usageText: a.watts > 0 ? Format.percent(usage) : "—",
             negotiatedText: negotiated,
             lossText: Format.watts(lossW)
         )
