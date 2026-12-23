@@ -4,6 +4,7 @@
 # Signed ad-hoc on purpose: the Apple Development certificate carries the owner's name and email,
 # and without notarization Gatekeeper treats both the same ("그래도 열기" is needed either way).
 set -e
+set -o pipefail  # a failed build must stop here, not package the previous build again
 cd "${0:A:h}/.."
 xcodegen generate -q
 xcodebuild -project Zappie.xcodeproj -scheme Zappie -configuration Release -destination 'platform=macOS' \
